@@ -1,166 +1,301 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FIFA World Cup 2026 - Unified League Table</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Cup Unified Table (Local DB)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at top left, rgba(16, 185, 129, 0.16), transparent 34rem),
+        radial-gradient(circle at top right, rgba(59, 130, 246, 0.14), transparent 32rem),
+        linear-gradient(135deg, #f8fafc 0%, #eef2f7 44%, #f9fafb 100%);
+    }
+
+    .details-panel {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: max-height 320ms ease, opacity 220ms ease, transform 220ms ease;
+    }
+
+    .details-panel.open {
+      max-height: 720px;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .rank-1 { border-left-color: #f59e0b; }
+    .rank-top { border-left-color: #0d9488; }
+    .rank-mid { border-left-color: #64748b; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-teal-500/30">
+<body class="min-h-screen text-slate-950">
+  <main class="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8">
+    
+    <!-- Header -->
+    <header class="mb-6 flex flex-col gap-5 border-b border-slate-200 pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-[0.18em] text-teal-700">FIFA World Cup 2026</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Unified League Table</h1>
+        <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
+          Единая таблица лиги на основе последних результатов сборных. Данные обрабатываются локально без ограничений API.
+        </p>
+      </div>
 
-    <div class="max-w-6xl mx-auto px-4 py-8">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-800 pb-6 mb-8 gap-4">
-            <div>
-                <span class="text-xs font-bold tracking-widest text-teal-400 uppercase">FIFA World Cup 2026</span>
-                <h1 class="text-3xl md:text-4xl font-extrabold text-white mt-1 tracking-tight">Unified League Table</h1>
-                <p class="text-sm text-slate-400 mt-2 max-w-xl">
-                    Единая таблица на основе последних сыгранных матчей сборных, собранная вручную.
-                </p>
-            </div>
-            <div class="flex gap-4">
-                <div class="bg-slate-900 border border-slate-800 rounded-xl px-5 py-3 text-center min-w-[100px]">
-                    <span class="block text-xs text-slate-500 uppercase font-semibold">Команд</span>
-                    <span id="teams-count" class="text-xl font-bold text-teal-400">0</span>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-xl px-5 py-3 text-center min-w-[120px]">
-                    <span class="block text-xs text-slate-500 uppercase font-semibold">Обновлено</span>
-                    <span class="text-sm font-medium text-slate-300 block mt-1">Вручную</span>
-                </div>
-            </div>
+      <div class="grid grid-cols-2 gap-3 sm:flex sm:items-center">
+        <div class="rounded-lg border border-slate-200 bg-white/80 px-4 py-3 shadow-sm">
+          <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Команд</p>
+          <p id="teamsCount" class="text-2xl font-bold text-slate-950">--</p>
         </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
-            <div class="overflow-x-auto custom-scrollbar">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-slate-800 text-slate-400 text-xs font-bold uppercase tracking-wider bg-slate-950/50">
-                            <th class="py-4 px-6 text-center w-16">Ранг</th>
-                            <th class="py-4 px-6">Команда</th>
-                            <th class="py-4 px-4 text-center w-24">Игр</th>
-                            <th class="py-4 px-3 text-center w-16 text-emerald-400">В</th>
-                            <th class="py-4 px-3 text-center w-16 text-slate-400">Н</th>
-                            <th class="py-4 px-3 text-center w-16 text-rose-400">П</th>
-                            <th class="py-4 px-4 text-center w-24">ГЗ</th>
-                            <th class="py-4 px-4 text-center w-24">ГП</th>
-                            <th class="py-4 px-4 text-center w-24 text-teal-400">РГ</th>
-                            <th class="py-4 px-6 text-center w-28 bg-slate-950/80 font-black text-white">Очки</th>
-                        </tr>
-                    </thead>
-                    <tbody id="table-body" class="divide-y divide-slate-800/60">
-                        </tbody>
-                </table>
-            </div>
+        <div class="rounded-lg border border-slate-200 bg-white/80 px-4 py-3 shadow-sm">
+          <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Обновлено</p>
+          <p id="updatedAt" class="text-sm font-semibold text-slate-950">Вручную</p>
         </div>
-    </div>
+      </div>
+    </header>
 
-    <script>
-        // ==========================================
-        // БАЗА ДАННЫХ МАТЧЕЙ (Будем наполнять вместе!)
-        // ==========================================
-        const RAW_MATCHES = [
-            // --- ПОРТУГАЛИЯ ---
-            { home: "Португалия", away: "Ирландия", homeScore: 1, awayScore: 0 },
-            { home: "Португалия", away: "Венгрия", homeScore: 2, awayScore: 2 },
-            { home: "Ирландия", away: "Португалия", homeScore: 2, awayScore: 0 },
-            { home: "Португалия", away: "Армения", homeScore: 9, awayScore: 1 },
-            { home: "Мексика", away: "Португалия", homeScore: 0, awayScore: 0 },
-            { home: "США", away: "Португалия", homeScore: 0, awayScore: 2 },
-            { home: "Португалия", away: "Чили", homeScore: 2, awayScore: 1 },
-            { home: "Португалия", away: "Нигерия", homeScore: 2, awayScore: 1 },
+    <!-- Status Panel -->
+    <section id="statusPanel" class="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p id="statusTitle" class="font-semibold text-slate-950">Локальная база данных активна</p>
+          <p id="statusText" class="mt-1 text-sm text-slate-600">Нажмите на любую строчку команды, чтобы раскрыть список её последних матчей.</p>
+        </div>
+      </div>
+    </section>
 
-            // --- ДР КОНГО ---
-            { home: "ДР Конго", away: "Чили", homeScore: 1, awayScore: 2 },
-            { home: "Дания", away: "ДР Конго", homeScore: 0, awayScore: 0 },
-            { home: "ДР Конго", away: "Ямайка", homeScore: 1, awayScore: 0 }
-        ];
+    <!-- Main Table Card -->
+    <section class="min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[860px] border-collapse text-left">
+          <thead class="bg-slate-950 text-xs uppercase tracking-wide text-white">
+            <tr>
+              <th class="w-16 px-4 py-4 font-semibold text-center">Ранг</th>
+              <th class="min-w-72 px-4 py-4 font-semibold">Команда</th>
+              <th class="px-3 py-4 text-center font-semibold">Игр</th>
+              <th class="px-3 py-4 text-center font-semibold text-emerald-400">В</th>
+              <th class="px-3 py-4 text-center font-semibold text-slate-400">Н</th>
+              <th class="px-3 py-4 text-center font-semibold text-rose-400">П</th>
+              <th class="px-3 py-4 text-center font-semibold">ГЗ</th>
+              <th class="px-3 py-4 text-center font-semibold">ГП</th>
+              <th class="px-3 py-4 text-center font-semibold">РГ</th>
+              <th class="px-4 py-4 text-center font-semibold">Очки</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 bg-white">
+            <!-- Данные генерируются через JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
-        // Функция автоматического расчета статистики таблицы
-        function buildTable() {
-            const teams = {};
+  <script>
+    // Словарь двухбуквенных кодов для красивых флагов (flagcdn)
+    const TEAM_FLAGS = {
+      "Португалия": "pt",
+      "Ирландия": "ie",
+      "Венгрия": "hu",
+      "Армения": "am",
+      "Мексика": "mx",
+      "США": "us",
+      "Чили": "cl",
+      "Нигерия": "ng",
+      "ДР Конго": "cd",
+      "Дания": "dk",
+      "Ямайка": "jm"
+    };
 
-            // Инициализация структуры для команды
-            function initTeam(name) {
-                if (!teams[name]) {
-                    teams[name] = { name, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, points: 0 };
-                }
-            }
+    // ==========================================
+    // ЛОКАЛЬНАЯ БАЗА МАТЧЕЙ (Сюда добавляем новые)
+    // ==========================================
+    const RAW_MATCHES = [
+      // --- ПОРТУГАЛИЯ ---
+      { home: "Португалия", away: "Ирландия", homeScore: 1, awayScore: 0, date: "11.10.2025", type: "Отбор ЧМ" },
+      { home: "Португалия", away: "Венгрия", homeScore: 2, awayScore: 2, date: "14.10.2025", type: "Отбор ЧМ" },
+      { home: "Ирландия", away: "Португалия", homeScore: 2, awayScore: 0, date: "13.11.2025", type: "Отбор ЧМ" },
+      { home: "Португалия", away: "Армения", homeScore: 9, awayScore: 1, date: "16.11.2025", type: "Отбор ЧМ" },
+      { home: "Мексика", away: "Португалия", homeScore: 0, awayScore: 0, date: "29.03.2026", type: "Товарищеский" },
+      { home: "США", away: "Португалия", homeScore: 0, awayScore: 2, date: "01.04.2026", type: "Товарищеский" },
+      { home: "Португалия", away: "Чили", homeScore: 2, awayScore: 1, date: "06.06.2026", type: "Товарищеский" },
+      { home: "Португалия", away: "Нигерия", homeScore: 2, awayScore: 1, date: "10.06.2026", type: "Товарищеский" },
 
-            // Считаем показатели по каждому матчу
-            RAW_MATCHES.forEach(m => {
-                initTeam(m.home);
-                initTeam(m.away);
+      // --- ДР КОНГО ---
+      { home: "ДР Конго", away: "Чили", homeScore: 1, awayScore: 2, date: "Июнь 2026", type: "Товарищеский" },
+      { home: "Дания", away: "ДР Конго", homeScore: 0, awayScore: 0, date: "Июнь 2026", type: "Товарищеский" },
+      { home: "ДР Конго", away: "Ямайка", homeScore: 1, awayScore: 0, date: "Июнь 2026", type: "Товарищеский" }
+    ];
 
-                const tH = teams[m.home];
-                const tA = teams[m.away];
+    document.addEventListener('DOMContentLoaded', loadTable);
 
-                tH.played++;
-                tA.played++;
-                tH.gf += m.homeScore;
-                tH.ga += m.awayScore;
-                tA.gf += m.awayScore;
-                tA.ga += m.homeScore;
+    function getFlagUrl(teamName) {
+      const code = TEAM_FLAGS[teamName];
+      return code ? `https://flagcdn.com/w80/${code}.png` : `https://flagcdn.com/w80/un.png`;
+    }
 
-                if (m.homeScore > m.awayScore) {
-                    tH.w++; tH.points += 3;
-                    tA.l++;
-                } else if (m.homeScore < m.awayScore) {
-                    tA.w++; tA.points += 3;
-                    tH.l++;
-                } else {
-                    tH.d++; tH.points += 1;
-                    tA.d++; tA.points += 1;
-                }
-            });
+    function loadTable() {
+      const teamsData = {};
 
-            // Считаем разницу мячей и превращаем в массив
-            const tableData = Object.values(teams).map(t => {
-                t.gd = t.gf - t.ga;
-                return t;
-            });
+      // Собираем уникальный список команд и рассчитываем их статы
+      RAW_MATCHES.forEach(match => {
+        [match.home, match.away].forEach(name => {
+          if (!teamsData[name]) {
+            teamsData[name] = {
+              name: name,
+              logo: getFlagUrl(name),
+              played: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, goalDifference: 0, points: 0,
+              fixtures: []
+            };
+          }
+        });
 
-            // Сортировка: Очки -> Разница мячей -> Забитые голы
-            tableData.sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf);
+        const homeTeam = teamsData[match.home];
+        const awayTeam = teamsData[match.away];
 
-            // Отрисовка в HTML
-            const tbody = document.getElementById('table-body');
-            document.getElementById('teams-count').innerText = tableData.length;
-            tbody.innerHTML = '';
+        homeTeam.played++;
+        awayTeam.played++;
+        homeTeam.goalsFor += match.homeScore;
+        homeTeam.goalsAgainst += match.awayScore;
+        awayTeam.goalsFor += match.awayScore;
+        awayTeam.goalsAgainst += match.homeScore;
 
-            tableData.forEach((team, index) => {
-                const rank = index + 1;
-                let rankClass = "text-slate-400";
-                if (rank === 1) rankClass = "text-amber-400 font-bold text-lg";
-                if (rank === 2) rankClass = "text-slate-300 font-bold";
-                if (rank === 3) rankClass = "text-amber-600 font-bold";
+        let homeResult = 'D';
+        let awayResult = 'D';
 
-                const gdSign = team.gd > 0 ? `+${team.gd}` : team.gd;
-                const gdClass = team.gd > 0 ? 'text-emerald-400' : (team.gd < 0 ? 'text-rose-400' : 'text-slate-400');
-
-                const row = `
-                    <tr class="hover:bg-slate-800/40 transition-colors">
-                        <td class="py-4 px-6 text-center ${rankClass}">${rank}</td>
-                        <td class="py-4 px-6 font-semibold text-white tracking-wide">${team.name}</td>
-                        <td class="py-4 px-4 text-center text-slate-300 font-medium">${team.played}</td>
-                        <td class="py-4 px-3 text-center text-emerald-400/90 font-semibold">${team.w}</td>
-                        <td class="py-4 px-3 text-center text-slate-400">${team.d}</td>
-                        <td class="py-4 px-3 text-center text-rose-400/90">${team.l}</td>
-                        <td class="py-4 px-4 text-center text-slate-300">${team.gf}</td>
-                        <td class="py-4 px-4 text-center text-slate-300">${team.ga}</td>
-                        <td class="py-4 px-4 text-center font-bold ${gdClass}">${gdSign}</td>
-                        <td class="py-4 px-6 text-center bg-slate-950/40 font-black text-white text-base">${team.points}</td>
-                    </tr>
-                `;
-                tbody.insertAdjacentHTML('beforeend', row);
-            });
+        if (match.homeScore > match.awayScore) {
+          homeTeam.wins++; homeTeam.points += 3;
+          awayTeam.losses++;
+          homeResult = 'W'; awayResult = 'L';
+        } else if (match.homeScore < match.awayScore) {
+          awayTeam.wins++; awayTeam.points += 3;
+          homeTeam.losses++;
+          homeResult = 'L'; awayResult = 'W';
+        } else {
+          homeTeam.draws++; homeTeam.points += 1;
+          awayTeam.draws++; awayTeam.points += 1;
         }
 
-        // Запуск при загрузке страницы
-        buildTable();
-    </script>
+        // Добавляем запись в историю матчей домашней команды
+        homeTeam.fixtures.push({
+          date: match.date,
+          opponent: { name: match.away, logo: getFlagUrl(match.away) },
+          score: `${match.homeScore}-${match.awayScore}`,
+          result: homeResult,
+          homeAway: 'Home'
+        });
+
+        // Добавляем запись в историю матчей гостевой команды
+        awayTeam.fixtures.push({
+          date: match.date,
+          opponent: { name: match.home, logo: getFlagUrl(match.home) },
+          score: `${match.awayScore}-${match.homeScore}`,
+          result: awayResult,
+          homeAway: 'Away'
+        });
+      });
+
+      // Считаем разницу мячей и преобразуем в массив
+      const standings = Object.values(teamsData).map(t => {
+        t.goalDifference = t.goalsFor - t.goalsAgainst;
+        // Сортируем матчи внутри команды от новых к старым
+        t.fixtures.reverse();
+        return t;
+      });
+
+      // Сортировка таблицы: Очки -> Разница мячей -> Забитые голы
+      standings.sort((a, b) => b.points - a.points || b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor);
+
+      renderTable(standings);
+      document.getElementById('teamsCount').textContent = standings.length;
+    }
+
+    function renderTable(standings) {
+      const tableBody = document.getElementById('tableBody');
+      
+      tableBody.innerHTML = standings.map((standing, index) => {
+        const rank = index + 1;
+        const rankClass = rank === 1 ? 'rank-1' : rank <= 8 ? 'rank-top' : 'rank-mid';
+        // Генерируем безопасный строковый ID без пробелов для data-атрибутов
+        const detailsId = `details-${index}`;
+
+        return `
+          <tr class="team-row cursor-pointer border-l-4 ${rankClass} transition hover:bg-slate-50" data-details="${detailsId}" tabindex="0">
+            <td class="px-4 py-4 text-sm font-bold text-slate-800 text-center">${rank}</td>
+            <td class="px-4 py-4">
+              <div class="flex min-w-0 items-center gap-3">
+                <img src="${standing.logo}" alt="${standing.name} logo" class="h-9 w-12 shrink-0 rounded object-cover ring-1 ring-slate-200" loading="lazy">
+                <div class="min-w-0">
+                  <p class="truncate font-semibold text-slate-950">${standing.name}</p>
+                  <p class="text-xs text-slate-500">Последние матчи</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-3 py-4 text-center font-medium">${standing.played}</td>
+            <td class="px-3 py-4 text-center text-emerald-700 font-semibold">${standing.wins}</td>
+            <td class="px-3 py-4 text-center text-slate-600">${standing.draws}</td>
+            <td class="px-3 py-4 text-center text-rose-700">${standing.losses}</td>
+            <td class="px-3 py-4 text-center">${standing.goalsFor}</td>
+            <td class="px-3 py-4 text-center">${standing.goalsAgainst}</td>
+            <td class="px-3 py-4 text-center font-semibold">${standing.goalDifference > 0 ? '+' + standing.goalDifference : standing.goalDifference}</td>
+            <td class="px-4 py-4 text-center text-lg font-black text-slate-950">${standing.points}</td>
+          </tr>
+          <tr class="bg-slate-50">
+            <td colspan="10" class="p-0">
+              <div id="${detailsId}" class="details-panel">
+                <div class="grid gap-3 px-4 py-4 sm:grid-cols-2 xl:grid-cols-4">
+                  ${renderMatches(standing.fixtures)}
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Вешаем события клика на новые строчки
+      document.querySelectorAll('.team-row').forEach(row => {
+        row.addEventListener('click', () => toggleDetails(row));
+      });
+    }
+
+    function renderMatches(fixtures) {
+      if (!fixtures.length) {
+        return '<div class="col-span-full rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-500">Нет сыгранных матчей.</div>';
+      }
+
+      return fixtures.map(match => `
+        <article class="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex h-7 min-w-7 items-center justify-center rounded-md px-2 text-xs font-black text-white ${match.result === 'W' ? 'bg-emerald-600' : match.result === 'D' ? 'bg-slate-500' : 'bg-rose-600'}">${match.result}</span>
+            <span class="text-xs font-medium text-slate-500">${match.homeAway}</span>
+          </div>
+          <div class="mt-3 flex items-center gap-2">
+            <img src="${match.opponent.logo}" alt="${match.opponent.name} logo" class="h-6 w-8 shrink-0 rounded object-cover ring-1 ring-slate-200" loading="lazy">
+            <p class="min-w-0 truncate text-sm font-semibold text-slate-900">${match.opponent.name}</p>
+          </div>
+          <p class="mt-3 text-2xl font-black text-slate-950">${match.score}</p>
+          <p class="mt-1 truncate text-xs text-slate-500">${match.date}</p>
+        </article>
+      `).join('');
+    }
+
+    function toggleDetails(row) {
+      const panel = document.getElementById(row.dataset.details);
+      const isOpen = panel.classList.contains('open');
+
+      // Закрываем другие открытые панели
+      document.querySelectorAll('.details-panel.open').forEach(openPanel => {
+        if (openPanel !== panel) openPanel.classList.remove('open');
+      });
+
+      panel.classList.toggle('open', !isOpen);
+    }
+  </script>
 </body>
 </html>
